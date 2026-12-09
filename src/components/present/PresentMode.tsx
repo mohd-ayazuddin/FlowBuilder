@@ -16,6 +16,9 @@ import {
   CheckCircle2,
   Clock,
   Keyboard,
+  Circle,
+  CircleDot,
+  Ban,
 } from 'lucide-react';
 
 /* ────────────────────────────────────────────
@@ -72,8 +75,9 @@ function ProgressTracker({
               const stepData = step.data as FlowNodeData;
               const isCompleted = stepData.status === 'completed';
               const isCurrent = idx === currentStepIndex;
-              const config = NODE_CONFIG[stepData.nodeType];
-              const stepColor = config?.color || stepData.color;
+              const isActive = stepData.status === 'active';
+              const isBlocked = stepData.status === 'blocked';
+              const statusLabel = isCompleted ? 'Completed' : isActive ? 'In Progress' : isBlocked ? 'Blocked' : 'Up Next';
 
               return (
                 <div key={step.id} className="flex items-center shrink-0" data-step-idx={idx}>
@@ -118,57 +122,38 @@ function ProgressTracker({
                       font-medium transition-all duration-400 ease-out
                       border whitespace-nowrap
                       ${isCompleted
-                        ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/25 shadow-sm shadow-emerald-500/10'
-                        : isCurrent
-                          ? 'bg-amber-500/20 text-amber-200 border-amber-500/40 shadow-lg shadow-amber-500/15 scale-105 lg:scale-110'
-                          : 'bg-slate-800/30 text-slate-500 border-slate-700/30 hover:bg-slate-800/50 hover:text-slate-400'
+                        ? 'bg-emerald-500/15 text-emerald-100 border-emerald-500/40 hover:bg-emerald-500/25'
+                        : isActive
+                          ? 'bg-amber-500/20 text-amber-100 border-amber-500/50 shadow-lg shadow-amber-500/15'
+                          : isBlocked
+                            ? 'bg-rose-500/15 text-rose-100 border-rose-500/40'
+                            : 'bg-slate-800/70 text-slate-200 border-slate-600/70 hover:bg-slate-700/70'
                       }
+                      ${isCurrent ? 'ring-2 ring-white/80 ring-offset-2 ring-offset-slate-950' : ''}
                     `}
                   >
                     {/* Step icon / indicator */}
                     <div className={`
                       flex items-center justify-center w-7 h-7 lg:w-8 lg:h-8 rounded-lg shrink-0 transition-all duration-300
-                      ${isCompleted
-                        ? 'bg-emerald-500/25'
-                        : isCurrent
-                          ? 'bg-amber-500/25'
-                          : 'bg-slate-700/40'
-                      }
+                      ${isCompleted ? 'bg-emerald-500/25' : isActive ? 'bg-amber-500/25' : isBlocked ? 'bg-rose-500/25' : 'bg-slate-700/70'}
                     `}
                     >
-                      {isCompleted ? (
-                        <motion.div
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{ type: 'spring', stiffness: 500, damping: 20 }}
-                        >
-                          <CheckCircle2 className="w-4 h-4 lg:w-5 lg:h-5 text-emerald-400" />
-                        </motion.div>
-                      ) : isCurrent ? (
-                        <div className="relative" style={{ color: stepColor }}>
-                          <NodeIcon nodeType={stepData.nodeType} className="w-4 h-4 lg:w-5 lg:h-5" />
-                          <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                            <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
-                          </span>
-                        </div>
-                      ) : (
-                        <div style={{ color: stepColor + '80' }}>
-                          <NodeIcon nodeType={stepData.nodeType} className="w-3.5 h-3.5 lg:w-4 lg:h-4" />
-                        </div>
-                      )}
+                      {isCompleted ? <CheckCircle2 className="w-5 h-5 text-emerald-300" />
+                        : isActive ? <CircleDot className="w-5 h-5 text-amber-300" />
+                        : isBlocked ? <Ban className="w-5 h-5 text-rose-300" />
+                        : <Circle className="w-5 h-5 text-slate-300" />}
                     </div>
 
                     {/* Step label */}
                     <div className="flex flex-col items-start min-w-0">
-                      <span className="text-[11px] lg:text-[13px] font-semibold leading-tight truncate max-w-[80px] lg:max-w-[120px]">
+                      <span className="text-xs lg:text-sm font-semibold leading-tight truncate max-w-[100px] lg:max-w-[140px]">
                         {stepData.label}
                       </span>
                       <span className={`
-                        text-[9px] lg:text-[10px] font-medium leading-tight mt-0.5
-                        ${isCompleted ? 'text-emerald-400/70' : isCurrent ? 'text-amber-400/70' : 'text-slate-600'}
+                        text-[11px] lg:text-xs font-semibold leading-tight mt-0.5
+                        ${isCompleted ? 'text-emerald-300' : isActive ? 'text-amber-300' : isBlocked ? 'text-rose-300' : 'text-slate-300'}
                       `}>
-                        {isCompleted ? 'Done' : isCurrent ? 'Running' : `Step ${idx + 1}`}
+                        {statusLabel}
                       </span>
                     </div>
                   </button>
@@ -263,14 +248,13 @@ function HeroStepCard({
               )}
             </div>
 
-            {/* Running indicator */}
-            {data.status === 'active' && !completingStep && (
-              <span className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-300 text-xs font-medium">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75" />
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-400" />
-                </span>
-                Currently Running
+            {!completingStep && (
+              <span className="flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-white/[0.08] border border-white/20 text-slate-100 text-xs font-semibold">
+                {data.status === 'completed' ? <CheckCircle2 className="w-4 h-4" />
+                  : data.status === 'active' ? <CircleDot className="w-4 h-4" />
+                  : data.status === 'blocked' ? <Ban className="w-4 h-4" />
+                  : <Circle className="w-4 h-4" />}
+                {data.status === 'completed' ? 'Completed' : data.status === 'active' ? 'In Progress' : data.status === 'blocked' ? 'Blocked' : 'Up Next'}
               </span>
             )}
 

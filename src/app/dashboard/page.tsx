@@ -7,6 +7,7 @@ import { useAuth } from '@/components/auth/AuthProvider';
 import {
   getAllFlows,
   createFlow,
+  saveFlowData,
   deleteFlowData,
   duplicateFlowData,
   renameFlow,
@@ -64,6 +65,7 @@ import {
 } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import { useAppStore } from '@/lib/store';
+import { SAMPLE_TICKET_TEMPLATE } from '@/lib/constants';
 import { GuestMigrationDialog } from '@/components/auth/GuestMigrationDialog';
 import { SoftAuthPrompt } from '@/components/auth/SoftAuthPrompt';
 
@@ -87,6 +89,8 @@ export default function DashboardPage() {
   const [renameValue, setRenameValue] = useState('');
   const [newFlowDialogOpen, setNewFlowDialogOpen] = useState(false);
   const [newFlowTitle, setNewFlowTitle] = useState('');
+  const [openingSample, setOpeningSample] = useState(false);
+  const [sampleError, setSampleError] = useState(false);
   const [migrationDialogOpen, setMigrationDialogOpen] = useState(false);
   const [storageUsage, setStorageUsage] = useState<{ flowCount: number; estimatedSizeKB: number; quotaUsedPercent?: number }>({ flowCount: 0, estimatedSizeKB: 0 });
   const [softPromptVariant, setSoftPromptVariant] = useState<'save' | 'sync' | 'backup'>('save');
@@ -156,6 +160,31 @@ export default function DashboardPage() {
     }
     setNewFlowDialogOpen(false);
     setNewFlowTitle('');
+  };
+
+  const handleOpenSample = async () => {
+    if (openingSample) return;
+    setSampleError(false);
+    setOpeningSample(true);
+    try {
+      const template = SAMPLE_TICKET_TEMPLATE;
+      const flow = await createFlow(template.name);
+      const saved = await saveFlowData(flow.id, {
+        description: template.description,
+        canvas_data: {
+          nodes: template.nodes.map((node) => ({ ...node, data: { ...node.data } })),
+          edges: template.edges.map((edge) => ({ ...edge, type: 'customEdge' })),
+        },
+        node_count: template.nodes.length,
+      });
+      if (!saved) throw new Error('Could not save the sample flow');
+      resetToEmpty();
+      router.push(`/flow/${flow.id}`);
+    } catch (err) {
+      console.error('Open sample error:', err);
+      setSampleError(true);
+      setOpeningSample(false);
+    }
   };
 
   // Handle open flow
@@ -373,6 +402,18 @@ export default function DashboardPage() {
           >
             <Plus className="w-4 h-4 mr-2" />
             New Flow
+          </Button>
+        </div>
+
+        <div className="mb-6 flex flex-col gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-900 dark:bg-emerald-950/30 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">Try the ticket workflow</h2>
+            <p className="mt-1 text-xs text-gray-600 dark:text-gray-300">Customer, Job Type, Commodity Code, and Resources → Job → Ticket. Opens as your own editable flow.</p>
+            {sampleError && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">Couldn&apos;t open the sample. Please try again.</p>}
+          </div>
+          <Button onClick={handleOpenSample} disabled={openingSample} className="shrink-0 bg-emerald-700 text-white hover:bg-emerald-800">
+            <Workflow className="mr-2 h-4 w-4" />
+            {openingSample ? 'Opening...' : 'Open sample workflow'}
           </Button>
         </div>
 

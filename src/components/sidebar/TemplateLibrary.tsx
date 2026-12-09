@@ -1,6 +1,6 @@
 'use client';
 
-import { TEMPLATES } from '@/lib/constants';
+import { SAMPLE_TICKET_TEMPLATE, TEMPLATES } from '@/lib/constants';
 import { Template } from '@/lib/types';
 import { useAppStore } from '@/lib/store';
 import { FolderOpen } from 'lucide-react';
@@ -14,7 +14,7 @@ export function TemplateLibrary() {
 
   return (
     <div className="space-y-2">
-      {TEMPLATES.map((template) => (
+      {[SAMPLE_TICKET_TEMPLATE, ...TEMPLATES].map((template) => (
         <button
           key={template.id}
           onClick={() => handleLoadTemplate(template)}

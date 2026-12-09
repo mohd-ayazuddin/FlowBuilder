@@ -533,3 +533,33 @@ export const TEMPLATES: Template[] = [
     ],
   },
 ];
+
+// Four inputs feed the job, which produces the ticket.
+const samplePositions = [
+  { x: 100, y: 100 },
+  { x: 100, y: 300 },
+  { x: 100, y: 500 },
+  { x: 100, y: 700 },
+  { x: 500, y: 400 },
+  { x: 850, y: 400 },
+];
+
+export const SAMPLE_TICKET_TEMPLATE: Template = {
+  ...TEMPLATES[0],
+  id: 'ticket-sample',
+  name: 'Ticket sample',
+  description: 'Customer, Job Type, Commodity Code, and Resources → Job → Ticket',
+  nodes: TEMPLATES[0].nodes.slice(0, 6).map((node, index) => ({
+    ...node,
+    position: samplePositions[index],
+    data: {
+      ...node.data,
+      dependencies: index < 4 ? [] : index === 4 ? ['cw-1', 'cw-2', 'cw-3', 'cw-4'] : ['cw-5'],
+    },
+  })),
+  edges: ['cw-1', 'cw-2', 'cw-3', 'cw-4'].map((source, index) => ({
+    id: `ticket-sample-${index + 1}`,
+    source,
+    target: 'cw-5',
+  })).concat({ id: 'ticket-sample-5', source: 'cw-5', target: 'cw-6' }),
+};
